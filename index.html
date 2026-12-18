@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Практична робота — Вартість грошей у часі (прості та складні відсотки)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Іконки Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Конфетті для високої оцінки -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        /* Класичний шрифт Times New Roman */
+        body, h1, h2, h3, h4, p, span, div, button, input, textarea, table, th, td, label, li {
+            font-family: "Times New Roman", Times, Georgia, serif;
+        }
+        body {
+            background-color: #f4f7f5;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        input, textarea {
+            -webkit-user-select: text;
+            -moz-user-select: text;
+            -ms-user-select: text;
+            user-select: text;
+        }
+        /* Плавне заповнення стовпчиків діаграми */
+        .bar-transition {
+            transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        /* Кастомний скролбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #064e3b;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="text-slate-900 min-h-screen overflow-x-hidden">
+
+    <!-- Модальне вікно сповіщень (замість alert) -->
+    <div id="customModal" class="fixed inset-0 bg-emerald-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl border-2 border-amber-300">
+            <div class="flex items-center gap-3.5 mb-4">
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-amber-100 text-amber-800 shrink-0">
+                    <i class="ph-fill ph-warning-circle text-3xl"></i>
+                </div>
+                <h3 id="modalTitle" class="text-2xl font-bold text-emerald-950">Увага</h3>
+            </div>
+            <p id="modalMessage" class="text-slate-700 text-lg leading-relaxed mb-6"></p>
+            <div class="flex justify-end">
+                <button onclick="closeModal()" class="px-7 py-2.5 bg-emerald-900 hover:bg-emerald-800 text-amber-200 text-base font-bold rounded-xl shadow-md transition-all">
+                    Зрозуміло
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. ПОВНОЕКРАННИЙ СТАРТОВИЙ ЕКРАН (Split-Screen) -->
+    <section id="registrationScreen" class="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12">
+        <!-- Ліва презентаційна панель (Смарагдова) -->
+        <div class="lg:col-span-7 bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-950 text-white p-8 sm:p-12 lg:p-16 flex flex-col justify-between relative overflow-hidden">
+            <div class="absolute -bottom-32 -left-32 w-96 h-96 bg-amber-400/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute top-10 right-10 w-64 h-64 bg-emerald-400/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="relative z-10">
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-amber-300/40 text-amber-200 text-sm font-bold tracking-wide mb-6">
+                    <i class="ph-fill ph-coins text-lg"></i>
+                    <span>Інтерактивна фінансова лабораторія • 3 курс</span>
+                </div>
+                <h1 class="text-3xl sm:text-4xl xl:text-5xl font-bold leading-tight text-white">
+                    Розрахунок вартості грошей у часі методом <span class="text-amber-300">простих</span> та <span class="text-amber-300">складних</span> відсотків
+                </h1>
+                <p class="text-lg sm:text-xl text-emerald-100/90 mt-5 max-w-2xl leading-relaxed">
+                    Повноекранний тренажер для самостійного дослідження формул капіталізації, візуального порівняння зростання капіталу та закріплення знань на практиці.
+                </p>
+            </div>
+
+            <!-- Картки можливостей -->
+            <div class="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-4 mt-10">
+                <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-4">
+                    <i class="ph-fill ph-chart-bar text-3xl text-amber-300 mb-2"></i>
+                    <div class="font-bold text-lg">Живий графік</div>
+                    <p class="text-sm text-emerald-100/80 mt-1">Наочне порівняння доходів за роками</p>
+                </div>
+                <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-4">
+                    <i class="ph-fill ph-seal-check text-3xl text-amber-300 mb-2"></i>
+                    <div class="font-bold text-lg">Оцінка 12 балів</div>
+                    <p class="text-sm text-emerald-100/80 mt-1">Тести, 3 задачі та власний висновок</p>
+                </div>
+                <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-4">
+                    <i class="ph-fill ph-shield-check text-3xl text-amber-300 mb-2"></i>
+                    <div class="font-bold text-lg">Контроль доброчесності</div>
+                    <p class="text-sm text-emerald-100/80 mt-1">Захист від копіювання та зміни вкладок</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Права панель реєстрації -->
+        <div class="lg:col-span-5 bg-white p-8 sm:p-12 lg:p-16 flex flex-col justify-center">
+            <div class="max-w-md w-full mx-auto">
+                <h2 class="text-3xl font-bold text-emerald-950 mb-2">Реєстрація студента</h2>
+                <p class="text-base text-slate-600 mb-6">Заповніть дані для початку самостійної практичної роботи (єдиний варіант).</p>
+
+                <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-2xl mb-6 text-sm text-amber-950 space-y-1">
+                    <div class="font-bold text-base">Правила роботи:</div>
+                    <p>• Копіювання, вирізання, вставка та права кнопка миші заблоковані.</p>
+                    <p>• Не перемикайте вкладки браузера (після <strong>3-го порушення</strong> робота завершиться автоматично).</p>
+                    <p>• Після завершення зробіть <strong>скриншот результату</strong> для викладача.</p>
+                </div>
+
+                <form id="startForm" class="space-y-5">
+                    <div>
+                        <label for="studentFullName" class="block text-base font-bold text-slate-800 mb-1.5">
+                            Прізвище та ім'я *
+                        </label>
+                        <input type="text" id="studentFullName" required placeholder="Наприклад: Оксана Мельник"
+                            class="w-full px-4 py-3.5 rounded-xl border-2 border-slate-200 focus:border-emerald-700 outline-none text-lg transition-all">
+                    </div>
+
+                    <div>
+                        <label for="studentGroupName" class="block text-base font-bold text-slate-800 mb-1.5">
+                            Навчальна група *
+                        </label>
+                        <input type="text" id="studentGroupName" required placeholder="Наприклад: ФІН-32"
+                            class="w-full px-4 py-3.5 rounded-xl border-2 border-slate-200 focus:border-emerald-700 outline-none text-lg transition-all">
+                    </div>
+
+                    <button type="submit" class="w-full py-4 px-6 bg-emerald-900 hover:bg-emerald-800 text-amber-200 font-bold text-xl rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-3 mt-2">
+                        <span>Увійти в тренажер</span>
+                        <i class="ph-bold ph-arrow-right text-2xl"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. ПОВНОЕКРАННИЙ РОБОЧИЙ ПРОСТІР (Sidebar + Main Area) -->
+    <section id="workspaceScreen" class="hidden min-h-screen w-full flex flex-col lg:flex-row">
+
+        <!-- Фіксована ліва бічна панель -->
+        <aside class="w-full lg:w-80 bg-emerald-950 text-white flex flex-col justify-between p-6 lg:min-h-screen lg:sticky lg:top-0 lg:h-screen shrink-0 shadow-2xl z-20">
+            <div class="space-y-6">
+                <div>
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center font-bold shadow">
+                            <i class="ph-fill ph-bank text-2xl"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs uppercase tracking-widest text-amber-300 font-bold">Практична робота</div>
+                            <div class="text-lg font-bold leading-tight">Вартість грошей у часі</div>
+                        </div>
+                    </div>
+                    <p id="studentSidebarInfo" class="text-sm text-emerald-200 border-t border-emerald-800 pt-3 mt-3">Студент: —</p>
+                </div>
+
+                <!-- Навігація по етапах -->
+                <nav class="space-y-2">
+                    <button onclick="switchSection('theory')" id="navTheory" class="w-full text-left px-4 py-3.5 rounded-xl font-bold text-base flex items-center gap-3 bg-amber-400 text-emerald-950 shadow transition-all">
+                        <i class="ph-fill ph-book-open-text text-xl"></i>
+                        <span>1. Теорія та симулятор</span>
+                    </button>
+                    <button onclick="switchSection('steps')" id="navSteps" class="w-full text-left px-4 py-3.5 rounded-xl font-bold text-base flex items-center gap-3 text-emerald-100 hover:bg-emerald-900 transition-all">
+                        <i class="ph-fill ph-list-numbers text-xl"></i>
+                        <span>2. Хід роботи</span>
+                    </button>
+                    <button onclick="switchSection('practice')" id="navPractice" class="w-full text-left px-4 py-3.5 rounded-xl font-bold text-base flex items-center gap-3 text-emerald-100 hover:bg-emerald-900 transition-all">
+                        <i class="ph-fill ph-pencil-line text-xl"></i>
+                        <span>3. Практика (12 балів)</span>
+                    </button>
+                </nav>
+
+                <!-- Прогрес виконання -->
+                <div class="bg-emerald-900/70 border border-emerald-800 rounded-2xl p-4 space-y-2">
+                    <div class="flex justify-between text-sm font-bold text-emerald-100">
+                        <span>Прогрес завдань</span>
+                        <span id="progressText" class="text-amber-300">0%</span>
+                    </div>
+                    <div class="w-full h-3 bg-emerald-950 rounded-full overflow-hidden">
+                        <div id="progressBar" class="h-full bg-gradient-to-r from-amber-300 to-amber-500 w-0 transition-all duration-300"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Статус: Таймер та Античитинг -->
+            <div class="space-y-3 mt-6 pt-4 border-t border-emerald-800">
+                <div class="flex items-center justify-between bg-emerald-900 px-4 py-2.5 rounded-xl text-base">
+                    <span class="flex items-center gap-2 text-emerald-200"><i class="ph-fill ph-clock text-amber-300"></i> Час:</span>
+                    <strong id="timerText" class="text-white text-lg">45:00</strong>
+                </div>
+                <div class="flex items-center justify-between bg-rose-950/70 border border-rose-800/70 px-4 py-2.5 rounded-xl text-base">
+                    <span class="flex items-center gap-2 text-rose-200"><i class="ph-fill ph-eye text-rose-400"></i> Вкладки:</span>
+                    <strong class="text-rose-200 text-lg"><span id="tabSwitchesCount">0</span> / 3</strong>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Основна широка робоча зона -->
+        <main class="flex-grow p-6 sm:p-10 xl:p-12 overflow-y-auto">
+
+            <!-- РОЗДІЛ 1: ТЕОРІЯ ТА ІНТЕРАКТИВНИЙ ГРАФІК-СИМУЛЯТОР -->
+            <div id="sectionTheory" class="max-w-6xl mx-auto space-y-8">
+                <div class="border-b-2 border-emerald-900/15 pb-4">
+                    <span class="text-sm font-bold uppercase tracking-widest text-emerald-800">Етап 1 • Теоретична основа</span>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-emerald-950 mt-1">Вартість грошей у часі (Time Value of Money)</h2>
+                </div>
+
+                <!-- 2 великі картки порівняння -->
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-3xl p-7 shadow-md border-t-4 border-teal-700 space-y-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center">
+                                <i class="ph-fill ph-trend-up text-3xl"></i>
+                            </div>
+                            <h3 class="text-2xl font-bold text-teal-950">Прості відсотки</h3>
+                        </div>
+                        <p class="text-lg text-slate-700 leading-relaxed">
+                            Відсотки нараховуються <strong>лише на початкову суму (PV)</strong>. Дохід щороку однаковий. Використовується для короткострокових угод або депозитів із виплатою відсотків без капіталізації.
+                        </p>
+                        <div class="bg-teal-50 border border-teal-200 rounded-2xl p-5 text-center space-y-1">
+                            <div class="text-2xl font-bold text-teal-950">FV = PV · (1 + r · n)</div>
+                            <div class="text-base text-teal-800">Сума відсотків: <strong>I = PV · r · n</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-3xl p-7 shadow-md border-t-4 border-amber-500 space-y-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                                <i class="ph-fill ph-chart-line-up text-3xl"></i>
+                            </div>
+                            <h3 class="text-2xl font-bold text-amber-950">Складні відсотки</h3>
+                        </div>
+                        <p class="text-lg text-slate-700 leading-relaxed">
+                            Відбувається <strong>капіталізація:</strong> відсотки додаються до основної суми, і в наступному періоді дохід нараховується вже на нову, більшу суму («відсотки на відсотки»).
+                        </p>
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-center space-y-1">
+                            <div class="text-2xl font-bold text-amber-950">FV = PV · (1 + r)<sup>n</sup></div>
+                            <div class="text-base text-amber-900">Дисконтування: <strong>PV = FV / (1 + r)<sup>n</sup></strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Інтерактивний візуальний симулятор з гістограмою -->
+                <div class="bg-emerald-950 text-white rounded-3xl p-7 sm:p-9 shadow-xl space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-2xl font-bold text-amber-300 flex items-center gap-2">
+                                <i class="ph-fill ph-chart-bar text-3xl"></i>
+                                <span>Інтерактивний симулятор та порівняльна діаграма</span>
+                            </h3>
+                            <p class="text-emerald-200 text-base mt-1">Змінюйте параметри та спостерігайте, як працює ефект капіталізації:</p>
+                        </div>
+                        <div class="flex items-center gap-4 text-sm font-bold">
+                            <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-teal-400 inline-block"></span> Прості відсотки</span>
+                            <span class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-amber-400 inline-block"></span> Складні відсотки</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 bg-emerald-900/60 p-5 rounded-2xl border border-emerald-800">
+                        <div>
+                            <label class="block text-base text-emerald-100 mb-2">Початкова сума (PV): <strong id="simPVVal" class="text-amber-300">10 000 грн</strong></label>
+                            <input type="range" id="simPV" min="5000" max="50000" step="5000" value="10000" oninput="updateSimulator()" class="w-full accent-amber-400">
+                        </div>
+                        <div>
+                            <label class="block text-base text-emerald-100 mb-2">Річна ставка (r): <strong id="simRateVal" class="text-amber-300">12%</strong></label>
+                            <input type="range" id="simRate" min="4" max="25" step="1" value="12" oninput="updateSimulator()" class="w-full accent-amber-400">
+                        </div>
+                        <div>
+                            <label class="block text-base text-emerald-100 mb-2">Термін (n): <strong id="simYearsVal" class="text-amber-300">8 років</strong></label>
+                            <input type="range" id="simYears" min="2" max="12" step="1" value="8" oninput="updateSimulator()" class="w-full accent-amber-400">
+                        </div>
+                    </div>
+
+                    <!-- Візуальна стовпчикова діаграма -->
+                    <div id="simChart" class="h-56 flex items-end justify-between gap-2 sm:gap-4 pt-6 px-2 border-b border-emerald-700/70"></div>
+
+                    <!-- Підсумкові цифри симулятора -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+                        <div class="bg-white/10 rounded-2xl p-4">
+                            <div class="text-sm text-emerald-200 uppercase">Прості відсотки (FV)</div>
+                            <div id="simSimpleFV" class="text-3xl font-bold mt-1">19 600 грн</div>
+                        </div>
+                        <div class="bg-amber-400/20 border border-amber-300/40 rounded-2xl p-4">
+                            <div class="text-sm text-amber-200 uppercase">Складні відсотки (FV)</div>
+                            <div id="simCompoundFV" class="text-3xl font-bold text-amber-300 mt-1">24 760 грн</div>
+                        </div>
+                        <div class="bg-teal-400/20 border border-teal-300/40 rounded-2xl p-4">
+                            <div class="text-sm text-teal-200 uppercase">Вигода капіталізації</div>
+                            <div id="simDiff" class="text-3xl font-bold text-teal-300 mt-1">+5 160 грн</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="switchSection('steps')" class="px-8 py-4 bg-emerald-900 hover:bg-emerald-800 text-amber-200 text-lg font-bold rounded-2xl shadow-lg transition-all flex items-center gap-2">
+                        <span>Далі: Хід роботи</span>
+                        <i class="ph-bold ph-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- РОЗДІЛ 2: ХІД РОБОТИ -->
+            <div id="sectionSteps" class="hidden max-w-5xl mx-auto space-y-6">
+                <div class="border-b-2 border-emerald-900/15 pb-4">
+                    <span class="text-sm font-bold uppercase tracking-widest text-emerald-800">Етап 2 • Інструкція</span>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-emerald-950 mt-1">Хід виконання практичної роботи</h2>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border-l-4 border-emerald-800 flex gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-900 font-bold text-2xl flex items-center justify-center shrink-0">1</div>
+                        <div>
+                            <h4 class="text-xl font-bold text-emerald-950">Опрацюйте формули та симулятор</h4>
+                            <p class="text-base text-slate-700 mt-1">Порівняйте на графіку, як зростає різниця між простими та складними відсотками при збільшенні терміну.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border-l-4 border-teal-700 flex gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-900 font-bold text-2xl flex items-center justify-center shrink-0">2</div>
+                        <div>
+                            <h4 class="text-xl font-bold text-teal-950">Пройдіть тестування (4 бали)</h4>
+                            <p class="text-base text-slate-700 mt-1">Дайте відповіді на 4 теоретичні питання про капіталізацію, дисконтування та формули нарахування.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border-l-4 border-amber-500 flex gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-900 font-bold text-2xl flex items-center justify-center shrink-0">3</div>
+                        <div>
+                            <h4 class="text-xl font-bold text-amber-950">Розв’яжіть 3 задачі (6 балів)</h4>
+                            <p class="text-base text-slate-700 mt-1">Самостійно обчисліть майбутню вартість за простими і складними відсотками, а також теперішню вартість (PV).</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border-l-4 border-emerald-600 flex gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-900 font-bold text-2xl flex items-center justify-center shrink-0">4</div>
+                        <div>
+                            <h4 class="text-xl font-bold text-emerald-950">Висновок та скриншот (2 бали)</h4>
+                            <p class="text-base text-slate-700 mt-1">Сформулюйте власний висновок (від 80 символів), отримайте оцінку з 12 балів та надішліть скриншот викладачу.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-between pt-4">
+                    <button onclick="switchSection('theory')" class="px-7 py-3.5 bg-white border-2 border-slate-300 text-slate-800 text-lg font-bold rounded-2xl hover:bg-slate-50 transition-all">
+                        ← До теорії
+                    </button>
+                    <button onclick="switchSection('practice')" class="px-8 py-4 bg-emerald-900 hover:bg-emerald-800 text-amber-200 text-lg font-bold rounded-2xl shadow-lg transition-all flex items-center gap-2">
+                        <span>Перейти до практичної частини</span>
+                        <i class="ph-bold ph-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- РОЗДІЛ 3: ПРАКТИЧНА ЧАСТИНА (12 БАЛІВ) -->
+            <div id="sectionPractice" class="hidden max-w-5xl mx-auto space-y-8">
+                <div class="border-b-2 border-emerald-900/15 pb-4 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <span class="text-sm font-bold uppercase tracking-widest text-emerald-800">Етап 3 • Оцінювання</span>
+                        <h2 class="text-3xl sm:text-4xl font-bold text-emerald-950 mt-1">Практичні завдання (12 балів)</h2>
+                    </div>
+                    <span class="px-4 py-2 bg-amber-100 border border-amber-300 text-amber-950 font-bold rounded-xl text-base">
+                        Єдиний варіант для самостійного виконання
+                    </span>
+                </div>
+
+                <!-- Блок 1: Тести (4 бали) -->
+                <div class="bg-white rounded-3xl p-7 shadow-md border border-slate-200 space-y-6">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                        <h3 class="text-2xl font-bold text-emerald-950">Блок 1. Тестові питання</h3>
+                        <span class="px-4 py-1 bg-emerald-900 text-amber-200 rounded-xl font-bold text-sm">4 бали</span>
+                    </div>
+
+                    <div class="space-y-2">
+                        <p class="text-lg font-bold text-slate-900">1. У чому полягає головна відмінність методу складних відсотків від простих?</p>
+                        <div class="space-y-2 text-base">
+                            <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-emerald-50 cursor-pointer"><input type="radio" name="t1" value="a" onchange="updateProgress()" class="mt-1 w-4 h-4 accent-emerald-800"><span>Нараховані відсотки приєднуються до основної суми, і наступні відсотки нараховуються на збільшену базу.</span></label>
+                            <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-emerald-50 cursor-pointer"><input type="radio" name="t1" value="b" onchange="updateProgress()" class="mt-1 w-4 h-4 accent-emerald-800"><span>Ставка щороку автоматично зменшується вдвічі.</span></label>
+                            <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-emerald-50 cursor-pointer"><input type="radio" name="t1" value="c" onchange="updateProgress()" class="mt-1 w-4 h-4 accent-emerald-800"><span>Прості відсотки завжди дають більший дохід на довгому горизонті, ніж складні.</span></label>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <p class="text-lg font-bold text-slate-900">2. Яка формула використовується для розрахунку майбутньої вартості (FV) методом простих відсотків?</p>
+                        <div class="space-y-2 text-base">
+                            <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-emerald-50 cursor-pointer"><input type="radio" name="t2" value="a" onchange="updateProgress()" class="mt-1 w-4 h-4 accent-emerald-800"><span>FV = PV · (1 + r)<sup>n</sup></span></label>
+                            <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-emerald-50 cursor-pointer"><input type="radio" name="t2" value="b" onchange="updateProgress()" class="mt-1 w-4 h-4 accent-emerald-800"><span>FV = PV · (1 + r · n)</span></label>
+                            <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-emerald-50 cursor-pointer"><input type="radio" name="t2" value="c" onchange="updateProgress()" class="mt-1 w-4 h-4 accent-emerald-800"><span>FV = PV / (1 + r · n)</span></label>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <p class="text-lg font-bold text-slate-900">3. Як називається процес визначення теперішньої вартості (PV) майбутньої суми грошей?</p>
+                        <div class="space-y-2 text-base">
+                            <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-emerald-50 cursor-pointer"><input type="radio" name="t3" value="a" onchange="updateProgress()" class="mt-1 w-4 h-4 accent-emerald-800"><span>Дисконтування.</span></label>
+                            <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-emerald-50 cursor-pointer"><input type="radio" name="t3" value="b" onchange="updateProgress()" class="mt-1 w-4 h-4 accent-emerald-800"><span>Нарощення (компаундинг).</span></label>
+                            <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-emerald-50 cursor-pointer"><input type="radio" name="t3" value="c" onchange="updateProgress()" class="mt-1 w-4 h-4 accent-emerald-800"><span>Інкасація.</span></label>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <p class="text-lg font-bold text-slate-900">4. Що станеться з майбутньою вартістю вкладу при збільшенні частоти капіталізації?</p>
+                        <div class="space-y-2 text-base">
+                            <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-emerald-50 cursor-pointer"><input type="radio" name="t4" value="a" onchange="updateProgress()" class="mt-1 w-4 h-4 accent-emerald-800"><span>Майбутня вартість вкладу зростатиме.</span></label>
+                            <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-emerald-50 cursor-pointer"><input type="radio" name="t4" value="b" onchange="updateProgress()" class="mt-1 w-4 h-4 accent-emerald-800"><span>Майбутня вартість вкладу зменшуватиметься.</span></label>
+                            <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-emerald-50 cursor-pointer"><input type="radio" name="t4" value="c" onchange="updateProgress()" class="mt-1 w-4 h-4 accent-emerald-800"><span>Частота капіталізації не впливає на результат.</span></label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Блок 2: 3 розрахункові задачі (6 балів) -->
+                <div class="bg-white rounded-3xl p-7 shadow-md border border-slate-200 space-y-6">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                        <h3 class="text-2xl font-bold text-emerald-950">Блок 2. Розрахункові задачі</h3>
+                        <span class="px-4 py-1 bg-amber-500 text-white rounded-xl font-bold text-sm">6 балів</span>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-4">
+                        <div class="text-lg font-bold text-teal-950">Задача 1. Прості відсотки (2 бали)</div>
+                        <p class="text-base text-slate-800">Студент поклав на депозит <strong>10 000 грн</strong> під <strong>12% річних</strong> строком на <strong>3 роки</strong> за схемою <em>простих відсотків</em>. Обчисліть суму відсотків (<strong>I</strong>) та майбутню вартість (<strong>FV</strong>).</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-bold mb-1">Нараховані відсотки I (грн):</label><input type="number" step="0.01" id="z1_i" oninput="updateProgress()" placeholder="Введіть число" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-lg font-bold focus:border-teal-700 outline-none"></div>
+                            <div><label class="block text-sm font-bold mb-1">Майбутня вартість FV (грн):</label><input type="number" step="0.01" id="z1_fv" oninput="updateProgress()" placeholder="Введіть число" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-lg font-bold focus:border-teal-700 outline-none"></div>
+                        </div>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-4">
+                        <div class="text-lg font-bold text-amber-950">Задача 2. Складні відсотки та ефект капіталізації (2 бали)</div>
+                        <p class="text-base text-slate-800">Інвестор вклав <strong>10 000 грн</strong> під <strong>10% річних</strong> на <strong>2 роки</strong> із щорічною капіталізацією (<em>складні відсотки</em>). Обчисліть майбутню вартість (<strong>FV</strong>) та різницю (ефект капіталізації) порівняно з простими відсотками.</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-bold mb-1">Майбутня вартість FV (грн):</label><input type="number" step="0.01" id="z2_fv" oninput="updateProgress()" placeholder="Введіть число" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-lg font-bold focus:border-amber-600 outline-none"></div>
+                            <div><label class="block text-sm font-bold mb-1">Ефект капіталізації (грн):</label><input type="number" step="0.01" id="z2_diff" oninput="updateProgress()" placeholder="Введіть число" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-lg font-bold focus:border-amber-600 outline-none"></div>
+                        </div>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-4">
+                        <div class="text-lg font-bold text-emerald-950">Задача 3. Дисконтування — теперішня вартість PV (2 бали)</div>
+                        <p class="text-base text-slate-800">Яку суму (<strong>PV</strong>) потрібно покласти на депозит сьогодні під <strong>10% річних</strong> (складні відсотки), щоб через <strong>2 роки</strong> отримати рівно <strong>12 100 грн</strong>?</p>
+                        <div class="max-w-sm"><label class="block text-sm font-bold mb-1">Початкова сума PV (грн):</label><input type="number" step="0.01" id="z3_pv" oninput="updateProgress()" placeholder="Введіть число" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-lg font-bold focus:border-emerald-700 outline-none"></div>
+                    </div>
+                </div>
+
+                <!-- Блок 3: Висновок (2 бали) -->
+                <div class="bg-white rounded-3xl p-7 shadow-md border border-slate-200 space-y-4">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                        <h3 class="text-2xl font-bold text-emerald-950">Блок 3. Власний висновок</h3>
+                        <span class="px-4 py-1 bg-teal-700 text-white rounded-xl font-bold text-sm">2 бали</span>
+                    </div>
+                    <label for="studentSummaryInput" class="block text-base font-bold text-slate-800">
+                        Опишіть своїми словами (від 80 символів), чому складні відсотки вигідніші на довгому терміні та яке значення має дисконтування у фінансовому плануванні:
+                    </label>
+                    <textarea id="studentSummaryInput" rows="4" placeholder="Друкуйте власноруч (вставка тексту заблокована)..." class="w-full p-4 rounded-2xl border-2 border-slate-200 focus:border-emerald-700 outline-none text-lg"></textarea>
+                    <div class="flex justify-between text-sm text-slate-600">
+                        <span>Символів введено: <strong id="summaryChars" class="text-slate-900">0</strong></span>
+                        <span id="summaryBadge" class="hidden px-3 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold">Достатній обсяг</span>
+                    </div>
+                </div>
+
+                <!-- Завершити роботу -->
+                <div class="bg-gradient-to-r from-emerald-950 to-teal-900 rounded-3xl p-7 text-white shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div>
+                        <h4 class="text-2xl font-bold text-amber-300">Завершення практичної роботи</h4>
+                        <p class="text-base text-emerald-100 mt-1">Отримайте підсумкову картку з оцінкою до 12 балів для скриншоту.</p>
+                    </div>
+                    <button onclick="completePracticalWork(false)" class="w-full sm:w-auto px-8 py-4 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-bold text-lg rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2 shrink-0">
+                        <i class="ph-fill ph-check-circle text-2xl"></i>
+                        <span>Завершити та отримати оцінку</span>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <!-- 3. ПОВНОЕКРАННИЙ РЕЗУЛЬТАТ ДЛЯ СКРИНШОТУ -->
+    <section id="resultScreen" class="hidden min-h-screen w-full bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-950 flex items-center justify-center p-6">
+        <div class="max-w-3xl w-full bg-white rounded-[2rem] shadow-2xl border-4 border-amber-300 p-8 sm:p-10 space-y-6">
+            <div class="flex items-center justify-between border-b-2 border-slate-100 pb-5">
+                <div>
+                    <span class="text-sm font-bold uppercase tracking-widest text-emerald-800">Фінансова грамотність • 3 курс</span>
+                    <h2 class="text-3xl font-bold text-emerald-950 mt-1">Результат практичної роботи</h2>
+                    <p class="text-base text-slate-600 mt-1">Розрахунок вартості грошей у часі методом простих та складних відсотків</p>
+                </div>
+                <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                    <i class="ph-fill ph-medal text-5xl"></i>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-5 rounded-2xl border border-slate-200 text-base">
+                <div><span class="text-slate-500 text-sm block">Студент:</span><strong id="resName" class="text-xl text-slate-900">—</strong></div>
+                <div><span class="text-slate-500 text-sm block">Група:</span><strong id="resGroup" class="text-xl text-slate-900">—</strong></div>
+                <div><span class="text-slate-500 text-sm block">Дата та час:</span><strong id="resDateTime" class="text-slate-800">—</strong></div>
+                <div><span class="text-slate-500 text-sm block">Перемикань вкладок:</span><strong id="resTabSwitches" class="text-rose-700">0</strong></div>
+            </div>
+
+            <div id="forcedFinishBanner" class="hidden bg-rose-50 border border-rose-300 text-rose-900 rounded-2xl p-4 text-base font-bold text-center">
+                Роботу завершено автоматично через перевищення ліміту перемикань вкладок (3 рази).
+            </div>
+
+            <div class="bg-emerald-950 rounded-3xl p-7 text-center text-white shadow-lg">
+                <div class="text-sm uppercase tracking-widest text-emerald-200 font-bold">Підсумкова оцінка</div>
+                <div class="text-6xl font-bold my-2 text-amber-300">
+                    <span id="resTotalScore">0</span><span class="text-3xl text-emerald-100"> / 12 балів</span>
+                </div>
+                <div id="resNote" class="text-lg text-emerald-100 mt-1"></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4 text-center">
+                <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                    <div class="text-sm font-bold text-emerald-900 uppercase">Блок 1: Тести</div>
+                    <div class="text-2xl font-bold mt-1"><span id="resB1">0</span> / 4 б.</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+                    <div class="text-sm font-bold text-amber-900 uppercase">Блок 2: Задачі</div>
+                    <div class="text-2xl font-bold mt-1"><span id="resB2">0</span> / 6 б.</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-teal-50 border border-teal-200">
+                    <div class="text-sm font-bold text-teal-900 uppercase">Блок 3: Висновок</div>
+                    <div class="text-2xl font-bold mt-1"><span id="resB3">0</span> / 2 б.</div>
+                </div>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 text-base text-amber-950 flex items-center gap-3">
+                <i class="ph-fill ph-camera text-3xl text-amber-700 shrink-0"></i>
+                <span>Зробіть скриншот цієї картки та надішліть викладачу як підтвердження виконання практичної роботи.</span>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        const state = {
+            started: false,
+            finished: false,
+            studentName: '',
+            studentGroup: '',
+            tabSwitches: 0,
+            maxSwitches: 3,
+            secondsLeft: 45 * 60,
+            timerId: null
+        };
+
+        function openModal(title, message) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+            document.getElementById('customModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('customModal').classList.add('hidden');
+        }
+
+        // Реєстрація
+        document.getElementById('startForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const nameVal = document.getElementById('studentFullName').value.trim();
+            const groupVal = document.getElementById('studentGroupName').value.trim();
+            if (!nameVal || !groupVal) {
+                openModal('Заповніть поля', 'Будь ласка, введіть прізвище, ім’я та навчальну групу.');
+                return;
+            }
+            state.studentName = nameVal;
+            state.studentGroup = groupVal;
+            state.started = true;
+
+            document.getElementById('studentSidebarInfo').textContent = `${nameVal} • Група: ${groupVal}`;
+            document.getElementById('registrationScreen').classList.add('hidden');
+            document.getElementById('workspaceScreen').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            updateSimulator();
+            startTimer();
+        });
+
+        // Таймер
+        function startTimer() {
+            state.timerId = setInterval(() => {
+                if (state.finished) {
+                    clearInterval(state.timerId);
+                    return;
+                }
+                state.secondsLeft--;
+                if (state.secondsLeft <= 0) {
+                    clearInterval(state.timerId);
+                    completePracticalWork(false);
+                    return;
+                }
+                const m = Math.floor(state.secondsLeft / 60);
+                const s = state.secondsLeft % 60;
+                document.getElementById('timerText').textContent =
+                    `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        // Навігація в бічній панелі
+        function switchSection(sec) {
+            const sections = {
+                theory: document.getElementById('sectionTheory'),
+                steps: document.getElementById('sectionSteps'),
+                practice: document.getElementById('sectionPractice')
+            };
+            const navs = {
+                theory: document.getElementById('navTheory'),
+                steps: document.getElementById('navSteps'),
+                practice: document.getElementById('navPractice')
+            };
+
+            Object.keys(sections).forEach(k => {
+                sections[k].classList.toggle('hidden', k !== sec);
+                if (k === sec) {
+                    navs[k].className = 'w-full text-left px-4 py-3.5 rounded-xl font-bold text-base flex items-center gap-3 bg-amber-400 text-emerald-950 shadow transition-all';
+                } else {
+                    navs[k].className = 'w-full text-left px-4 py-3.5 rounded-xl font-bold text-base flex items-center gap-3 text-emerald-100 hover:bg-emerald-900 transition-all';
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Інтерактивний симулятор + гістограма
+        function updateSimulator() {
+            const pv = parseFloat(document.getElementById('simPV').value);
+            const ratePct = parseFloat(document.getElementById('simRate').value);
+            const years = parseInt(document.getElementById('simYears').value, 10);
+            const r = ratePct / 100;
+
+            const simpleFV = Math.round(pv * (1 + r * years));
+            const compoundFV = Math.round(pv * Math.pow(1 + r, years));
+            const diff = compoundFV - simpleFV;
+
+            document.getElementById('simPVVal').textContent = `${pv.toLocaleString('uk-UA')} грн`;
+            document.getElementById('simRateVal').textContent = `${ratePct}%`;
+            document.getElementById('simYearsVal').textContent = `${years} р.`;
+            document.getElementById('simSimpleFV').textContent = `${simpleFV.toLocaleString('uk-UA')} грн`;
+            document.getElementById('simCompoundFV').textContent = `${compoundFV.toLocaleString('uk-UA')} грн`;
+            document.getElementById('simDiff').textContent = `+${diff.toLocaleString('uk-UA')} грн`;
+
+            // Побудова стовпчикової діаграми за кожен рік
+            const chartEl = document.getElementById('simChart');
+            chartEl.innerHTML = '';
+            const maxVal = compoundFV;
+
+            for (let y = 1; y <= years; y++) {
+                const sVal = pv * (1 + r * y);
+                const cVal = pv * Math.pow(1 + r, y);
+                const sPct = Math.max(8, Math.round((sVal / maxVal) * 100));
+                const cPct = Math.max(8, Math.round((cVal / maxVal) * 100));
+
+                const col = document.createElement('div');
+                col.className = 'flex-1 flex flex-col items-center justify-end h-full gap-1';
+                col.innerHTML = `
+                    <div class="w-full h-full flex items-end justify-center gap-1">
+                        <div class="w-1/2 max-w-[20px] bg-teal-400 rounded-t-md bar-transition" style="height: ${sPct}%" title="Рік ${y} (Прості): ${Math.round(sVal).toLocaleString('uk-UA')} грн"></div>
+                        <div class="w-1/2 max-w-[20px] bg-amber-400 rounded-t-md bar-transition" style="height: ${cPct}%" title="Рік ${y} (Складні): ${Math.round(cVal).toLocaleString('uk-UA')} грн"></div>
+                    </div>
+                    <span class="text-xs text-emerald-200 font-bold pb-1">${y} р.</span>
+                `;
+                chartEl.appendChild(col);
+            }
+        }
+
+        const summaryTextarea = document.getElementById('studentSummaryInput');
+        summaryTextarea.addEventListener('input', function () {
+            const len = this.value.trim().length;
+            document.getElementById('summaryChars').textContent = len;
+            document.getElementById('summaryBadge').classList.toggle('hidden', len < 80);
+            updateProgress();
+        });
+
+        function updateProgress() {
+            let filled = 0;
+            const total = 10;
+            ['t1', 't2', 't3', 't4'].forEach(name => {
+                if (document.querySelector(`input[name="${name}"]:checked`)) filled++;
+            });
+            ['z1_i', 'z1_fv', 'z2_fv', 'z2_diff', 'z3_pv'].forEach(id => {
+                if (document.getElementById(id).value.trim() !== '') filled++;
+            });
+            if (summaryTextarea.value.trim().length >= 80) filled++;
+
+            const pct = Math.round((filled / total) * 100);
+            document.getElementById('progressText').textContent = `${pct}%`;
+            document.getElementById('progressBar').style.width = `${pct}%`;
+        }
+
+        // Античитинг
+        document.addEventListener('contextmenu', function (e) {
+            if (state.started && !state.finished) {
+                e.preventDefault();
+                openModal('Контекстне меню вимкнено', 'Виконуйте практичну роботу самостійно.');
+            }
+        });
+
+        ['copy', 'cut', 'paste'].forEach(evtName => {
+            document.addEventListener(evtName, function (e) {
+                if (state.started && !state.finished) {
+                    e.preventDefault();
+                    openModal('Дію заблоковано', 'Копіювання, вирізання та вставка тексту заборонені правилами практичної роботи.');
+                }
+            });
+        });
+
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden && state.started && !state.finished) {
+                state.tabSwitches++;
+                document.getElementById('tabSwitchesCount').textContent = state.tabSwitches;
+                if (state.tabSwitches >= state.maxSwitches) {
+                    completePracticalWork(true);
+                } else {
+                    openModal(
+                        `Попередження (${state.tabSwitches}/${state.maxSwitches})`,
+                        'Будь ласка, не перемикайте вкладки браузера. Після 3-го порушення роботу буде завершено автоматично.'
+                    );
+                }
+            }
+        });
+
+        // Підрахунок оцінки
+        function completePracticalWork(forcedByAntiCheat) {
+            if (state.finished) return;
+            state.finished = true;
+            clearInterval(state.timerId);
+
+            let b1Score = 0;
+            const correctTests = { t1: 'a', t2: 'b', t3: 'a', t4: 'a' };
+            for (const q in correctTests) {
+                const chosen = document.querySelector(`input[name="${q}"]:checked`);
+                if (chosen && chosen.value === correctTests[q]) b1Score += 1;
+            }
+
+            let b2Score = 0;
+            const z1I = parseFloat(document.getElementById('z1_i').value);
+            const z1FV = parseFloat(document.getElementById('z1_fv').value);
+            if (!isNaN(z1I) && Math.abs(z1I - 3600) < 1) b2Score += 1;
+            if (!isNaN(z1FV) && Math.abs(z1FV - 13600) < 1) b2Score += 1;
+
+            const z2FV = parseFloat(document.getElementById('z2_fv').value);
+            const z2Diff = parseFloat(document.getElementById('z2_diff').value);
+            if (!isNaN(z2FV) && Math.abs(z2FV - 12100) < 1) b2Score += 1;
+            if (!isNaN(z2Diff) && Math.abs(z2Diff - 100) < 1) b2Score += 1;
+
+            const z3PV = parseFloat(document.getElementById('z3_pv').value);
+            if (!isNaN(z3PV) && Math.abs(z3PV - 10000) < 1) b2Score += 2;
+
+            let b3Score = 0;
+            const summaryText = summaryTextarea.value.trim();
+            const lower = summaryText.toLowerCase();
+            const keywords = ['прост', 'складн', 'капіталіз', 'дисконт', 'вартіст', 'відсотк', 'час', 'інвест', 'дохід'];
+            const matched = keywords.filter(w => lower.includes(w)).length;
+            if (summaryText.length >= 80 && matched >= 2) b3Score = 2;
+            else if (summaryText.length >= 40 && matched >= 1) b3Score = 1;
+
+            const totalScore = b1Score + b2Score + b3Score;
+            let note = '';
+            if (totalScore >= 10) note = 'Відмінний результат! Тему вартості грошей у часі засвоєно досконало.';
+            else if (totalScore >= 7) note = 'Гарна робота! Ви впевнено володієте формулами нарахування відсотків.';
+            else if (totalScore >= 4) note = 'Задовільно. Повторіть формули простих і складних відсотків та спробуйте ще раз.';
+            else note = 'Рекомендуємо уважніше опрацювати теоретичну частину та симулятор.';
+
+            const now = new Date();
+            document.getElementById('resName').textContent = state.studentName;
+            document.getElementById('resGroup').textContent = state.studentGroup;
+            document.getElementById('resDateTime').textContent = now.toLocaleString('uk-UA', {
+                day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+            document.getElementById('resTabSwitches').textContent = state.tabSwitches;
+            document.getElementById('resTotalScore').textContent = totalScore;
+            document.getElementById('resNote').textContent = note;
+            document.getElementById('resB1').textContent = b1Score;
+            document.getElementById('resB2').textContent = b2Score;
+            document.getElementById('resB3').textContent = b3Score;
+
+            if (forcedByAntiCheat) document.getElementById('forcedFinishBanner').classList.remove('hidden');
+
+            closeModal();
+            document.getElementById('workspaceScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (totalScore >= 9 && typeof confetti === 'function') {
+                confetti({ particleCount: 75, spread: 65, origin: { y: 0.6 } });
+            }
+        }
+    </script>
+</body>
+</html>
